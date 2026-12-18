@@ -32,6 +32,9 @@ class VisionService : Service() {
     private var handler: Handler? = null
     private var lastTap = 0L
     private var lastFrameAt = 0L
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() { stopSelf() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,6 +55,7 @@ class VisionService : Service() {
         }
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = manager.getMediaProjection(code, data)
+        projection?.registerCallback(projectionCallback, Handler(mainLooper))
         startCapture()
         return START_NOT_STICKY
     }
@@ -190,6 +194,7 @@ class VisionService : Service() {
     private fun stopCapture() {
         display?.release(); display = null
         reader?.close(); reader = null
+        projection?.unregisterCallback(projectionCallback)
         projection?.stop(); projection = null
         thread?.quitSafely(); thread = null
         handler = null
